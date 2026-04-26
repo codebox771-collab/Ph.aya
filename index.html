@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبي الذكي - النسخة التفاعلية الكاملة</title>
+    <style>
+        :root {
+            --bg: #0f0f1b;
+            --desk: #451a03;
+            --radio: #8d6e63;
+            --window-bg: linear-gradient(#000428, #004e92);
+            --sun-moon: #fff;
+            --sun-shadow: 0 0 15px #fff;
+            --cat-fixed-main: #575268; 
+            --cat-fixed-alt: #292c3c;  
+            --cat-fixed-ear: #f5e0dc; 
+            --pupil: #111;
+        }
+
+        .day-mode {
+            --bg: #89b4fa; 
+            --window-bg: linear-gradient(#4facfe, #00f2fe);
+            --sun-moon: #f9d71c; 
+            --sun-shadow: 0 0 30px #f9d71c;
+        }
+
+        body {
+            margin: 0; height: 100vh; background: var(--bg);
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden; transition: background 1s ease;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        .workspace {
+            position: relative; width: 100%; max-width: 600px;
+            height: 85vh; display: flex; flex-direction: column;
+            align-items: center; justify-content: flex-end;
+        }
+
+        .window {
+            position: absolute; top: 30px; right: 20px;
+            width: 130px; height: 170px; background: var(--window-bg); 
+            border: 8px solid #1a1a2e; border-radius: 4px; 
+            z-index: 1; cursor: pointer; overflow: hidden; transition: background 1s ease;
+        }
+        
+        .celestial-body {
+            position: absolute; top: 20px; left: 25px;
+            width: 30px; height: 30px; background: var(--sun-moon); 
+            border-radius: 50%; box-shadow: var(--sun-shadow); transition: all 1s ease;
+        }
+
+        .w-v, .w-h { position: absolute; background: #1a1a2e; }
+        .w-v { left: 50%; width: 4px; height: 100%; }
+        .w-h { top: 50%; width: 100%; height: 4px; }
+
+        .clock { position: absolute; top: 15px; left: 20px; width: 75px; height: 75px; border: 5px solid #313244; border-radius: 50%; background: #f5e0dc; z-index: 10; }
+        .hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; background: #111; transform: translateX(-50%); }
+        .hour-hand { width: 3px; height: 18px; } .min-hand { width: 2px; height: 28px; } .sec-hand { width: 1px; height: 32px; background: #f38ba8; }
+        
+        .shelf { position: absolute; top: 130px; left: 20px; width: 160px; border-bottom: 10px solid var(--desk); display: flex; align-items: flex-end; gap: 3px; z-index: 5; }
+        .book { 
+            width: 14px; border-radius: 2px; cursor: pointer; 
+            transition: all 0.3s ease; position: relative;
+        }
+        .book:hover { transform: translateY(-10px) scale(1.1); filter: brightness(1.2); }
+        .book::after {
+            content: "اقرأني"; position: absolute; top: -25px; left: 50%;
+            transform: translateX(-50%); background: #313244; color: white;
+            font-size: 8px; padding: 2px 5px; border-radius: 4px;
+            opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+
+        .items { width: 95%; display: flex; justify-content: space-around; align-items: flex-end; z-index: 20; margin-bottom: -5px; }
+
+        .pc-container { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .monitor { 
+            width: 170px; height: 105px; 
+            background: #181825; border: 6px solid #313244; 
+            border-radius: 4px; padding: 4px; box-sizing: border-box;
+            cursor: pointer; position: relative;
+        }
+        .screen { width: 100%; height: 100%; background: #11111b; border-radius: 2px; position: relative; overflow: hidden; }
+        
+        #music-ui {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(30, 30, 46, 0.95); flex-direction: column; justify-content: center;
+            align-items: center; z-index: 50; padding: 10px; box-sizing: border-box;
+        }
+        #seek-bar { width: 90%; cursor: pointer; accent-color: #a6e3a1; margin-bottom: 5px; height: 8px; }
+        #time-display { font-size: 10px; color: #a6e3a1; font-weight: bold; font-family: monospace; }
+
+        .visualizer {
+            display: none; position: absolute; bottom: 0; left: 0;
+            width: 100%; height: 100%; justify-content: space-around;
+            align-items: flex-end; padding: 0 10px; box-sizing: border-box;
+            z-index: 1; opacity: 0.3; pointer-events: none;
+        }
+        .v-bar { width: 4px; background: #a6e3a1; animation: bounce 0.5s infinite alternate; }
+        @keyframes bounce { 0% { height: 10%; } 100% { height: 60%; } }
+
+        #default-screen { padding: 8px; position: relative; z-index: 2; }
+        .line { height: 3px; background: #313244; margin-bottom: 5px; border-radius: 2px; }
+
+        #task-ui {
+            display: none; flex-direction: column; height: 100%;
+            padding: 4px; box-sizing: border-box; background: rgba(30, 30, 46, 0.9);
+            font-size: 8px; color: #cdd6f4; position: relative; z-index: 3;
+        }
+        #task-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        #music-btn { cursor: pointer; font-size: 10px; filter: grayscale(1); transition: 0.3s; }
+        #music-btn.active { filter: grayscale(0); }
+
+        #task-input {
+            width: 100%; border: none; background: #313244; color: white;
+            font-size: 8px; padding: 2px; border-radius: 2px; outline: none;
+            box-sizing: border-box; margin-bottom: 4px;
+        }
+        .task-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; scrollbar-width: none; }
+        
+        /* تعديل هنا لضمان عمل اللون الأخضر */
+        .task-item { display: flex; align-items: center; justify-content: space-between; background: #45475a; margin-bottom: 2px; padding: 2px 4px; border-radius: 2px; cursor: pointer; transition: 0.2s; }
+        .task-item.done { background: #a6e3a1 !important; color: #111 !important; text-decoration: line-through; }
+        .delete-btn { color: #f38ba8; font-weight: bold; margin-right: 4px; }
+
+        .monitor-stand { width: 28px; height: 12px; background: #313244; margin: 0 auto; }
+        .monitor-base { width: 65px; height: 6px; background: #111; border-radius: 4px 4px 0 0; margin: 0 auto; }
+
+        .radio { width: 95px; height: 65px; background: var(--radio); border: 3px solid #5d4037; border-radius: 6px; padding: 5px; cursor: pointer; transition: 0.3s; }
+        .spk { height: 35px; background: #222; border-radius: 3px; background-image: radial-gradient(#333 1px, transparent 1px); background-size: 3px 3px; }
+        
+        .desk-top { width: 100%; height: 28px; background: var(--desk); border-radius: 14px; z-index: 15; }
+        .legs { width: 85%; display: flex; justify-content: space-between; }
+        .leg { width: 18px; height: 120px; background: #2a1b12; }
+        .playing { animation: pulse 0.5s infinite alternate; }
+        @keyframes pulse { to { box-shadow: 0 0 15px #f38ba8; } }
+
+        .cat-container { width: 100px; height: 60px; position: relative; cursor: pointer; z-index: 25; }
+        .cat-body { width: 85px; height: 45px; background: var(--cat-fixed-main); border-radius: 40px 40px 15px 15px; position: absolute; bottom: 0; right: 0; animation: purring 2s infinite ease-in-out; }
+        .cat-head { width: 42px; height: 38px; background: var(--cat-fixed-main); border-radius: 50%; position: absolute; top: -18px; left: -5px; }
+        .ear { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 18px solid var(--cat-fixed-main); position: absolute; animation: earTwitch 5s infinite; }
+        .ear.left { top: -10px; left: 0; transform: rotate(-20deg); } .ear.right { top: -10px; right: 0; transform: rotate(20deg); }
+        .eye { width: 11px; height: 11px; background: #fff; position: absolute; top: 15px; border-radius: 50%; overflow: hidden; box-shadow: inset 0 2px 3px rgba(0,0,0,0.2); }
+        .eye.left { left: 8px; } .eye.right { right: 8px; }
+        .pupil { width: 6px; height: 6px; background: var(--pupil); border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); transition: transform 0.1s ease-out; }
+        .tail { width: 40px; height: 12px; background: var(--cat-fixed-main); border-radius: 10px; position: absolute; bottom: 5px; right: -20px; transform-origin: left; animation: tailWag 3s infinite ease-in-out; }
+        .nose { width:6px; height:4px; background:#f1948a; position:absolute; top:26px; left:50%; transform:translateX(-50%); border-radius:50%; }
+    </style>
+</head>
+<body>
+
+<audio id="audio-file" loop>
+    <source src="https://files.catbox.moe/7oer03.mp3" type="audio/mpeg">
+</audio>
+
+<div class="workspace">
+    <div class="clock"><div class="hand hour-hand" id="hour"></div><div class="hand min-hand" id="min"></div><div class="hand sec-hand" id="sec"></div></div>
+
+    <div class="window" onclick="toggleDayNight()"><div class="celestial-body"></div><div class="w-v"></div><div class="w-h"></div></div>
+
+    <div class="shelf">
+        <div class="book" style="height: 45px; background: #f38ba8;" onclick="bookEffect(this)"></div>
+        <div class="book" style="height: 60px; background: #a6e3a1;" onclick="bookEffect(this)"></div>
+        <div class="book" style="height: 50px; background: #89b4fa; transform: rotate(-5deg);" onclick="bookEffect(this)"></div>
+    </div>
+
+    <div class="items">
+        <div class="radio" id="myRadio" onclick="toggleRadio()">
+            <div class="spk"></div>
+            <div style="height: 12px; background: #e0c097; margin-top: 5px; border-radius: 2px;"></div>
+        </div>
+
+        <div class="pc-container">
+            <div class="monitor" onclick="handleMonitorClick(event)">
+                <div class="screen" id="screen-box">
+                    <div class="visualizer" id="audio-viz">
+                        <div class="v-bar" style="animation-delay: 0.1s"></div>
+                        <div class="v-bar" style="animation-delay: 0.3s"></div>
+                        <div class="v-bar" style="animation-delay: 0.2s"></div>
+                        <div class="v-bar" style="animation-delay: 0.4s"></div>
+                    </div>
+                    
+                    <div id="music-ui">
+                        <input type="range" id="seek-bar" value="0" step="0.1">
+                        <div id="time-display">00:00</div>
+                        <div style="font-size: 8px; color: #f38ba8; margin-top: 5px; text-decoration: underline;" onclick="switchToTasks(event)">عودة للمهام</div>
+                    </div>
+
+                    <div id="default-screen">
+                        <div class="line" style="width: 80%; background: #f5c2e7;"></div>
+                        <div class="line" style="width: 50%; background: #94e2d5;"></div>
+                    </div>
+
+                    <div id="task-ui" onclick="event.stopPropagation()">
+                        <div id="task-header">
+                            <span>المهام</span>
+                            <span id="music-btn" onclick="switchToMusic(event)">🎵</span>
+                        </div>
+                        <input type="text" id="task-input" placeholder="اضف مهمة..." onkeypress="addTask(event)">
+                        <div class="task-list" id="task-list"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="monitor-stand"></div>
+            <div class="monitor-base"></div>
+        </div>
+
+        <div class="cat-container">
+            <div class="cat-body">
+                <div class="cat-head">
+                    <div class="ear left"></div><div class="ear right"></div>
+                    <div class="eye left"><div class="pupil"></div></div>
+                    <div class="eye right"><div class="pupil"></div></div>
+                    <div class="nose"></div>
+                </div>
+                <div class="tail"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="desk-top"></div>
+    <div class="legs"><div class="leg"></div><div class="leg"></div></div>
+</div>
+
+<script>
+    const audio = document.getElementById('audio-file');
+    const seekBar = document.getElementById('seek-bar');
+    const timeDisplay = document.getElementById('time-display');
+    const radio = document.getElementById('myRadio');
+    const musicBtn = document.getElementById('music-btn');
+
+    function toggleDayNight() { document.body.classList.toggle('day-mode'); }
+    
+    function toggleRadio() { 
+        const viz = document.getElementById('audio-viz');
+        radio.classList.toggle('playing');
+        
+        if (radio.classList.contains('playing')) {
+            audio.play();
+            viz.style.display = 'flex';
+            musicBtn.classList.add('active');
+        } else {
+            audio.pause();
+            viz.style.display = 'none';
+            musicBtn.classList.remove('active');
+            document.getElementById('music-ui').style.display = 'none';
+        }
+    }
+
+    audio.ontimeupdate = () => {
+        if (!isNaN(audio.duration)) {
+            seekBar.max = audio.duration;
+            seekBar.value = audio.currentTime;
+            let m = Math.floor(audio.currentTime / 60);
+            let s = Math.floor(audio.currentTime % 60);
+            timeDisplay.innerText = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+        }
+    };
+
+    seekBar.oninput = () => { audio.currentTime = seekBar.value; };
+
+    function switchToMusic(e) {
+        e.stopPropagation();
+        if(radio.classList.contains('playing')) {
+            document.getElementById('music-ui').style.display = 'flex';
+            document.getElementById('task-ui').style.display = 'none';
+        }
+    }
+
+    function switchToTasks(e) {
+        e.stopPropagation();
+        document.getElementById('music-ui').style.display = 'none';
+        document.getElementById('task-ui').style.display = 'flex';
+    }
+
+    function handleMonitorClick(e) {
+        const musicUi = document.getElementById('music-ui');
+        const taskUi = document.getElementById('task-ui');
+        const def = document.getElementById('default-screen');
+
+        if(musicUi.style.display === 'flex' || taskUi.style.display === 'flex') {
+            musicUi.style.display = 'none';
+            taskUi.style.display = 'none';
+            def.style.display = 'block';
+        } else {
+            if (radio.classList.contains('playing')) {
+                musicUi.style.display = 'flex';
+                def.style.display = 'none';
+            } else {
+                taskUi.style.display = 'flex';
+                def.style.display = 'none';
+            }
+        }
+    }
+
+    function bookEffect(el) {
+        const colors = ['#f38ba8', '#a6e3a1', '#89b4fa', '#fab387', '#f9e2af'];
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.transform = "translateY(-15px) rotate(5deg)";
+        setTimeout(() => { el.style.transform = ""; }, 500);
+    }
+
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('sec').style.transform = `translateX(-50%) rotate(${now.getSeconds() * 6}deg)`;
+        document.getElementById('min').style.transform = `translateX(-50%) rotate(${now.getMinutes() * 6}deg)`;
+        document.getElementById('hour').style.transform = `translateX(-50%) rotate(${(now.getHours() % 12) * 30 + now.getMinutes() * 0.5}deg)`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    const pupils = document.querySelectorAll('.pupil');
+    document.addEventListener('mousemove', (e) => {
+        pupils.forEach(pupil => {
+            const eyeRect = pupil.parentElement.getBoundingClientRect();
+            const angle = Math.atan2(e.clientY - (eyeRect.top + eyeRect.height/2), e.clientX - (eyeRect.left + eyeRect.width/2));
+            pupil.style.transform = `translate(calc(-50% + ${Math.cos(angle)*2.5}px), calc(-50% + ${Math.sin(angle)*2.5}px))`;
+        });
+    });
+
+    function addTask(e) {
+        if (e.key === 'Enter' && e.target.value.trim() !== "") {
+            const list = document.getElementById('task-list');
+            const item = document.createElement('div');
+            item.className = 'task-item';
+            // تعديل هنا للضغط على المهمة كلها لتحويل لونها
+            item.onclick = function() { this.classList.toggle('done'); };
+            item.innerHTML = `<span>${e.target.value}</span><span class="delete-btn" onclick="event.stopPropagation(); this.parentElement.remove()">×</span>`;
+            list.appendChild(item); e.target.value = "";
+        }
+    }
+</script>
+</body>
+</html>
